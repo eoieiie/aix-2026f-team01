@@ -160,6 +160,15 @@ export async function listFoods(client: Client = getSupabase()): Promise<Food[]>
   return (data ?? []).filter((f: any) => f.custom !== true).map((f: any) => ({ id: f.id, name: f.name }));
 }
 
+// 후보 고르기 작은 추천 칸 (2026-11-29). 한 번 보인 메뉴는 후보에 오르거나 카드로 가기 전까지 그대로 두고, 빈자리만 새 추천에서 채운다.
+// 사람이 들어올 때마다 서버 추천이 다시 섞여 칸이 바뀌던 것을 막는다
+export function stickyPicks<T extends { id: number }>(prev: readonly T[], fresh: readonly T[], skipIds: readonly number[], n: number): T[] {
+  const skip = new Set(skipIds);
+  const kept = prev.filter((f) => !skip.has(f.id));
+  const keptIds = new Set(kept.map((f) => f.id));
+  return [...kept, ...fresh.filter((f) => !skip.has(f.id) && !keptIds.has(f.id))].slice(0, n);
+}
+
 // 4-27 개인 추천. 순서는 내 기록과 못 먹는 것에 따라 서버가 정한다.
 // count: 서버가 최대 10까지 준다. 후보 고르기는 "오늘은 이거" 카드를 학교 앞에서 파는 메뉴로 고르려고 6개를 받는다(2026-11-29)
 export async function getMyFoodPicks(sessionId: string, client: Client = getSupabase(), count?: number): Promise<Food[]> {

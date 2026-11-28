@@ -38,6 +38,7 @@ export type {
 export {
   rouletteSlices,
   searchFoods,
+  stickyPicks,
   sessionErrorMessage,
   SessionError,
   votingReady,
@@ -103,6 +104,8 @@ export function useFoodHints(sessionId: string, key: string) {
     enabled: !!sessionId,
     retry: false,
     staleTime: 60_000,
+    // 사람이 들어와 다시 읽는 동안 이전 목록을 그대로 둔다. 비었다가 다시 채워지며 목록이 출렁이지 않게 (2026-11-29)
+    placeholderData: (prev) => prev,
   });
   return query.data ?? [];
 }
@@ -116,6 +119,7 @@ export function useMyFoodPicks(sessionId: string, key: string) {
     enabled: !!userId && !!sessionId,
     retry: false,
     staleTime: 60_000,
+    placeholderData: (prev) => prev,
   });
   return query.data ?? [];
 }
