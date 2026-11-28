@@ -39,6 +39,8 @@ export const TAB_BAR_SPACE = 130;
 
 // 4-21 투표 화면 추천 칸. 서버가 주는 최대 6곳 중 내 취향으로 고르는 수
 export const VOTE_RESTAURANTS_SHOWN = 3;
+// 후보 고르기 내 추천을 받아 오는 수. "오늘은 이거" 카드 하나와 작은 칸 둘을 여기서 고른다 (2026-11-29)
+export const MY_PICKS_FETCH = 6;
 
 // 4-26 가게 탭. 목록 칸 왼쪽 그림 크기, 판 결과의 식당 줄 그림 크기
 export const SHOP_THUMB_SIZE = 72;
