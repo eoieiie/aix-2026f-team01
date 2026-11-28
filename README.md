@@ -4,7 +4,7 @@
 
 **배포 URL / Live URL:** https://babti.expo.app
 
-**시연 영상 / Demo video:** https://youtu.be/7gA4mgwgciE (2분 47초)
+**시연 영상 / Demo video:** https://youtu.be/fbrKGBRyUUs (2분 41초)
 
 - 초대 링크나 QR을 받은 사람은 설치와 가입 없이 웹에서 이름만 적고 들어온다
 - 아이폰은 앱스토어(https://apps.apple.com/kr/app/id6814341668)와 TestFlight 공개 링크(https://testflight.apple.com/join/3NfafzFC)로, 안드로이드는 설치 파일로 나눠 준다. 앱스토어 1.0.0은 2026-11-27에 심사를 통과해 한국 앱스토어에 올라갔다(명세 13-1). main에 합치면 웹과 설치한 앱이 같이 바뀐다(expo-updates)
