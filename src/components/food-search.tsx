@@ -8,7 +8,7 @@ import { foodTint, TINT_BG } from '@/constants/food-tint';
 import { Icon } from '@/components/icon';
 import { TextField } from '@/components/text-field';
 import { FOOD_NAME_MAX, FOOD_SEARCH_LIMIT } from '@/constants';
-import { type Food, searchFoods } from '@/hooks/use-session';
+import { type Food, searchFoods, stickyPicks } from '@/hooks/use-session';
 import { todayPick, useShops } from '@/hooks/use-shops';
 
 type FoodSearchProps = {
@@ -50,7 +50,10 @@ export function FoodSearch({
   const kept = ready && stuck && !excludeIds.includes(stuck.id) ? stuck : null;
   const today = kept ?? todayPick(freshPicks, shops);
   if (ready && today?.id !== stuck?.id) setStuck(today);
-  const visiblePicks = typed ? [] : freshPicks.filter((food) => food.id !== today?.id).slice(0, 2);
+  const [stuckTiles, setStuckTiles] = useState<Food[]>([]);
+  const tiles = stickyPicks(stuckTiles, freshPicks, [...excludeIds, ...(today ? [today.id] : [])], 2);
+  if (freshPicks.length > 0 && tiles.map((f) => f.id).join(',') !== stuckTiles.map((f) => f.id).join(',')) setStuckTiles(tiles);
+  const visiblePicks = typed ? [] : tiles;
   const shownIds = [...(today ? [today.id] : []), ...visiblePicks.map((food) => food.id)];
   const results = searchFoods(foods, query, [...excludeIds, ...shownIds], FOOD_SEARCH_LIMIT);
   // 적은 이름과 똑같은 음식이 목록에 없을 때만 "올리기" 줄을 보인다
