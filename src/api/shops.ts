@@ -147,6 +147,23 @@ export function filterShops(list: readonly Shop[], kind: ShopKind, query: string
   return inKind.filter(byText);
 }
 
+// 투표 화면 후보 카드의 가게 한 줄 (4-21, 2026-11-28 더함).
+// 가게 탭 찾기와 같은 거르기(filterShops)로 그 메뉴를 파는 가게를 세고, 첫 곳은 쿠폰 가게(광고), 내 학생회 제휴, 가까운 순으로 고른다.
+// 음식 이름이 한 글자면 이름에 그 글자가 든 가게까지 걸려서 그리지 않는다. 맞는 가게가 없어도 null
+export function candidateShop(
+  list: readonly Shop[],
+  foodName: string,
+  councilIds: ReadonlySet<number> = new Set()
+): { shop: Shop; count: number } | null {
+  if (foodName.replace(/\s+/g, '').length < 2) return null;
+  const hits = filterShops(list, 'all', foodName);
+  if (hits.length === 0) return null;
+  const rank = (s: Shop) => (s.partner ? 0 : councilIds.has(s.id) ? 1 : 2);
+  const far = (s: Shop) => s.walkMinutes ?? Number.MAX_SAFE_INTEGER;
+  const shop = [...hits].sort((a, b) => rank(a) - rank(b) || far(a) - far(b))[0];
+  return { shop, count: hits.length };
+}
+
 // 이름 아래 한 줄의 조각들: 종류, 걸어서 몇 분, 영업 중 중 값이 있는 것만.
 // 화면은 조각을 간격 8로 떨어뜨려 놓는다(가운뎃점 같은 기호로 잇지 않는다, 2026-11-25)
 export function shopLine(s: Pick<Shop, 'cuisine' | 'walkMinutes' | 'openNow'>): string[] {

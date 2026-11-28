@@ -486,6 +486,7 @@ function VotingStage({ session }: { session: SessionView }) {
               myVoteCount={session.myVotes.filter((f) => f === c.foodId).length}
               busy={vote.isPending}
               onVote={() => vote.mutate(c.foodId)}
+              showShop
             />
           ))}
           {/* 아무거나 먹어도 되는 사람은 고르지 않고 투표를 마친다 (#44 인터뷰 2) */}

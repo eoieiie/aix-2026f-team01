@@ -19,6 +19,7 @@ export {
   couponForSession,
   couponForShop,
   couponState,
+  candidateShop,
   filterShops,
   formatKoreanTime,
   formatOpeningHours,

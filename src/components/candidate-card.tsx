@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Pressable, View } from 'react-native';
 import { Text, TextInput } from '@/components/text';
 
+import { CandidateShopLine } from '@/components/candidate-shop-line';
 import { FoodThumb } from '@/components/food-thumb';
 import { foodTint, TINT_BG } from '@/constants/food-tint';
 import { Icon } from '@/components/icon';
@@ -41,6 +42,8 @@ type CandidateCardProps = {
   // 0044 사람 확인(내가 직접 적은 메뉴): 맞아요와 재료 더하기만. 빼기는 없다
   onConfirmAi?: () => void;
   onAddTag?: (tag: string) => void;
+  // 투표 단계: 그 메뉴를 파는 학교 앞 가게 한 줄 (4-21, 2026-11-28)
+  showShop?: boolean;
 };
 
 // 후보 한 칸. 왼쪽에 음식 그림, 못 먹는 사람이 있는 후보는 이름 아래 한 줄로 알린다. 누가 원인인지는 데이터에도 없다 (4-9 익명)
@@ -57,6 +60,7 @@ export function CandidateCard({
   onMore,
   onConfirmAi,
   onAddTag,
+  showShop = false,
 }: CandidateCardProps) {
   // 테두리는 JS로 흐려지게 한다(웹과 앱이 같게). 움직임 줄이기가 켜져 있으면 흐려지지 않고 바로 사라진다
   const [ring] = useState(() => new Animated.Value(0));
@@ -114,6 +118,7 @@ export function CandidateCard({
         {notMenu ? <Text className="text-sm text-muted">{NOT_MENU_TEXT}</Text> : null}
         {eatenNote ? <Text className="text-sm text-muted">{eatenNote}</Text> : null}
         {candidate.pitch && !onSavePitch ? <Text className="text-sm text-muted">{candidate.pitch}</Text> : null}
+        {showShop ? <CandidateShopLine foodName={candidate.foodName} /> : null}
       </View>
       {onVote ? (
         // 고른 표시는 검정 동그라미에 흰 체크, 안 고른 것은 빈 흰 동그라미. 카드를 주황으로 채우지 않는다.

@@ -5,6 +5,7 @@ import { join } from 'path';
 import { COUPON_VALID_HOURS, PIN_MAX_TRIES, SHOP_STATS_MIN } from '@/constants';
 
 import {
+  candidateShop,
   type Coupon,
   couponErrorText,
   couponForSession,
@@ -333,4 +334,34 @@ describe('단과대별 쓴 쿠폰', () => {
 
 it('밥BTI 쿠폰 가게 거르개를 학생회 제휴와 구분한다', () => {
   expect(SHOP_KINDS.find(({ key }) => key === 'partner')?.label).toBe('쿠폰');
+});
+
+describe('candidateShop (4-21 투표 화면 후보 카드의 가게 한 줄, 2026-11-28)', () => {
+  const list = [
+    shop({ id: 1, name: '먼분식', menus: ['떡볶이'], walkMinutes: 9 }),
+    shop({ id: 2, name: '가까운분식 안산한양대점', menus: ['떡볶이', '김밥'], walkMinutes: 2 }),
+    shop({ id: 3, name: '쿠폰분식', menus: ['떡볶이'], partner: true, couponText: '음료 1개', walkMinutes: 7 }),
+    shop({ id: 4, name: '제휴분식', menusGuess: ['떡볶이'], walkMinutes: 5 }),
+    shop({ id: 5, name: '국밥집', menus: ['국밥'], walkMinutes: 1 }),
+  ];
+
+  it('가게 탭 찾기와 같은 수를 세고, 쿠폰 가게를 먼저 고른다', () => {
+    const hit = candidateShop(list, '떡볶이');
+    expect(hit?.count).toBe(4);
+    expect(hit?.count).toBe(filterShops(list, 'all', '떡볶이').length);
+    expect(hit?.shop.id).toBe(3);
+  });
+
+  it('쿠폰 가게가 없으면 내 학생회 제휴, 그다음 가까운 순이다', () => {
+    const noCoupon = list.filter((s) => !s.partner);
+    expect(candidateShop(noCoupon, '떡볶이', new Set([4]))?.shop.id).toBe(4);
+    expect(candidateShop(noCoupon, '떡볶이')?.shop.id).toBe(2);
+  });
+
+  it('띄어쓰기는 보지 않고, 맞는 가게가 없거나 이름이 한 글자면 null이다', () => {
+    expect(candidateShop(list, '김 밥')?.shop.id).toBe(2);
+    expect(candidateShop(list, '분짜')).toBeNull();
+    expect(candidateShop(list, '국')).toBeNull();
+    expect(candidateShop([], '떡볶이')).toBeNull();
+  });
 });
