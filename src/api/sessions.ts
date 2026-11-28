@@ -161,8 +161,9 @@ export async function listFoods(client: Client = getSupabase()): Promise<Food[]>
 }
 
 // 4-27 개인 추천. 순서는 내 기록과 못 먹는 것에 따라 서버가 정한다.
-export async function getMyFoodPicks(sessionId: string, client: Client = getSupabase()): Promise<Food[]> {
-  const { data, error } = await client.rpc('my_food_picks', { p_session_id: sessionId });
+// count: 서버가 최대 10까지 준다. 후보 고르기는 "오늘은 이거" 카드를 학교 앞에서 파는 메뉴로 고르려고 6개를 받는다(2026-11-29)
+export async function getMyFoodPicks(sessionId: string, client: Client = getSupabase(), count?: number): Promise<Food[]> {
+  const { data, error } = await client.rpc('my_food_picks', count ? { p_session_id: sessionId, p_count: count } : { p_session_id: sessionId });
   if (error) throwSessionError(error);
   return (data ?? []).map((row: { food_id: number; name: string }) => ({ id: row.food_id, name: row.name }));
 }

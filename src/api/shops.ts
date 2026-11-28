@@ -167,6 +167,12 @@ export function candidateShop(
   return { shop, count: hits.length };
 }
 
+// 후보 고르기 "오늘은 이거" 카드의 메뉴 (2026-11-29). 내 추천 순서를 그대로 따르되, 학교 앞에서 파는 첫 메뉴를 고른다.
+// 파는 곳이 하나도 없으면 첫 메뉴. 가게가 쿠폰을 줬는지로 메뉴를 바꾸지 않는다(메뉴는 내 기록으로만)
+export function todayPick<T extends { name: string }>(picks: readonly T[], list: readonly Shop[]): T | null {
+  return picks.find((p) => candidateShop(list, p.name) !== null) ?? picks[0] ?? null;
+}
+
 // 이름 아래 한 줄의 조각들: 종류, 걸어서 몇 분, 영업 중 중 값이 있는 것만.
 // 화면은 조각을 간격 8로 떨어뜨려 놓는다(가운뎃점 같은 기호로 잇지 않는다, 2026-11-25)
 export function shopLine(s: Pick<Shop, 'cuisine' | 'walkMinutes' | 'openNow'>): string[] {

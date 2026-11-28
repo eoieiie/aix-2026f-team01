@@ -20,6 +20,7 @@ export {
   couponForShop,
   couponState,
   candidateShop,
+  todayPick,
   filterShops,
   formatKoreanTime,
   formatOpeningHours,

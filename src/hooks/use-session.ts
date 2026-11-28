@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
+import { MY_PICKS_FETCH } from '@/constants';
+
 import {
   addCandidate,
   addCustomCandidate,
@@ -110,7 +112,7 @@ export function useMyFoodPicks(sessionId: string, key: string) {
   const { userId } = useAnonymousAuth();
   const query = useQuery({
     queryKey: ['my-food-picks', userId, sessionId, key],
-    queryFn: () => getMyFoodPicks(sessionId),
+    queryFn: () => getMyFoodPicks(sessionId, undefined, MY_PICKS_FETCH),
     enabled: !!userId && !!sessionId,
     retry: false,
     staleTime: 60_000,

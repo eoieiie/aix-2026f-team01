@@ -9,6 +9,7 @@ import { Icon } from '@/components/icon';
 import { TextField } from '@/components/text-field';
 import { FOOD_NAME_MAX, FOOD_SEARCH_LIMIT } from '@/constants';
 import { type Food, searchFoods } from '@/hooks/use-session';
+import { todayPick, useShops } from '@/hooks/use-shops';
 
 type FoodSearchProps = {
   foods: Food[];
@@ -41,8 +42,15 @@ export function FoodSearch({
   // 오늘은 이거 (2026-11-29 병주 "광고마냥, 내 취향에 맞춰서, 내가 검색할 때 고르는 목록에 오늘은 이거 추천").
   // 내 추천 첫 메뉴를 큰 카드로 맨 위에 두고, 찾는 중에도 남긴다. 메뉴는 내 기록으로만 고른다(광고로 바꾸지 않는다).
   // 그 메뉴를 파는 학교 앞 가게 한 줄은 투표 화면과 같다(쿠폰 가게면 "광고"). 나머지 추천은 찾는 중에는 숨긴다
-  const today = freshPicks[0] ?? null;
-  const visiblePicks = typed ? [] : freshPicks.slice(1);
+  // 카드 메뉴는 학교 앞에서 파는 첫 추천(todayPick). 가게 목록을 읽은 뒤 한 번 정하면, 그 메뉴가 후보에 오르기 전까지 이 화면에서 바꾸지 않는다
+  // (다른 사람이 후보를 올리면 서버 추천이 다시 섞이기 때문)
+  const { shops } = useShops();
+  const [stuck, setStuck] = useState<Food | null>(null);
+  const ready = shops.length > 0;
+  const kept = ready && stuck && !excludeIds.includes(stuck.id) ? stuck : null;
+  const today = kept ?? todayPick(freshPicks, shops);
+  if (ready && today?.id !== stuck?.id) setStuck(today);
+  const visiblePicks = typed ? [] : freshPicks.filter((food) => food.id !== today?.id).slice(0, 2);
   const shownIds = [...(today ? [today.id] : []), ...visiblePicks.map((food) => food.id)];
   const results = searchFoods(foods, query, [...excludeIds, ...shownIds], FOOD_SEARCH_LIMIT);
   // 적은 이름과 똑같은 음식이 목록에 없을 때만 "올리기" 줄을 보인다

@@ -6,6 +6,7 @@ import { COUPON_VALID_HOURS, PIN_MAX_TRIES, SHOP_STATS_MIN } from '@/constants';
 
 import {
   candidateShop,
+  todayPick,
   type Coupon,
   couponErrorText,
   couponForSession,
@@ -368,5 +369,16 @@ describe('candidateShop (4-21 투표 화면 후보 카드의 가게 한 줄, 202
     expect(candidateShop(list, '분짜')).toBeNull();
     expect(candidateShop(list, '국')).toBeNull();
     expect(candidateShop([], '떡볶이')).toBeNull();
+  });
+});
+
+describe('todayPick (후보 고르기 "오늘은 이거" 카드, 2026-11-29)', () => {
+  const list = [shop({ id: 1, name: '김밥집', menus: ['김밥'] }), shop({ id: 2, name: '닭갈비집', menus: ['닭갈비'] })];
+  it('내 추천 순서대로 보되 학교 앞에서 파는 첫 메뉴를 고른다', () => {
+    expect(todayPick([{ id: 9, name: '콩국수' }, { id: 7, name: '닭갈비' }, { id: 8, name: '김밥' }], list)?.name).toBe('닭갈비');
+  });
+  it('파는 곳이 없으면 첫 메뉴, 추천이 없으면 null이다', () => {
+    expect(todayPick([{ id: 9, name: '콩국수' }], list)?.name).toBe('콩국수');
+    expect(todayPick([], list)).toBeNull();
   });
 });
