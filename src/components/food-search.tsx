@@ -44,15 +44,16 @@ export function FoodSearch({
   // 그 메뉴를 파는 학교 앞 가게 한 줄은 투표 화면과 같다(쿠폰 가게면 "광고"). 나머지 추천은 찾는 중에는 숨긴다
   // 카드 메뉴는 학교 앞에서 파는 첫 추천(todayPick). 가게 목록을 읽은 뒤 한 번 정하면, 그 메뉴가 후보에 오르기 전까지 이 화면에서 바꾸지 않는다
   // (다른 사람이 후보를 올리면 서버 추천이 다시 섞이기 때문)
-  const { shops } = useShops();
+  const { shops, isLoading: shopsLoading } = useShops();
   const [stuck, setStuck] = useState<Food | null>(null);
-  const ready = shops.length > 0;
+  // 가게 목록을 다 읽은 뒤에(못 읽었으면 그대로) 카드와 작은 칸을 한 번에 그린다. 먼저 그렸다가 바꾸면 판이 열리자마자 카드가 한 번 바뀐다
+  const ready = !shopsLoading;
   const kept = ready && stuck && !excludeIds.includes(stuck.id) ? stuck : null;
-  const today = kept ?? todayPick(freshPicks, shops);
+  const today = ready ? kept ?? todayPick(freshPicks, shops) : null;
   if (ready && today?.id !== stuck?.id) setStuck(today);
   const [stuckTiles, setStuckTiles] = useState<Food[]>([]);
-  const tiles = stickyPicks(stuckTiles, freshPicks, [...excludeIds, ...(today ? [today.id] : [])], 2);
-  if (freshPicks.length > 0 && tiles.map((f) => f.id).join(',') !== stuckTiles.map((f) => f.id).join(',')) setStuckTiles(tiles);
+  const tiles = ready ? stickyPicks(stuckTiles, freshPicks, [...excludeIds, ...(today ? [today.id] : [])], 2) : [];
+  if (ready && freshPicks.length > 0 && tiles.map((f) => f.id).join(',') !== stuckTiles.map((f) => f.id).join(',')) setStuckTiles(tiles);
   const visiblePicks = typed ? [] : tiles;
   const shownIds = [...(today ? [today.id] : []), ...visiblePicks.map((food) => food.id)];
   const results = searchFoods(foods, query, [...excludeIds, ...shownIds], FOOD_SEARCH_LIMIT);
