@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { Text } from '@/components/text';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, IconButton, type IconName } from '@/components/icon';
 import { QrCode } from '@/components/qr-code';
@@ -135,10 +135,13 @@ function InviteQr({
 }) {
   const { width } = useWindowDimensions();
   const size = Math.min(Math.min(width, 480) - 32, 360);
+  // 창(Modal) 안에서는 SafeAreaView가 아이폰 위아래 여백을 0으로 받아 닫기 단추가 시계·배터리 줄에 겹쳤다(병주 폰, 2026-11-29).
+  // 화면 전체 창이라 앱의 위아래 여백을 그대로 쓴다
+  const insets = useSafeAreaInsets();
 
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={onClose}>
-      <SafeAreaView className="flex-1 items-center bg-background">
+      <View className="flex-1 items-center bg-background" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
         <View className="w-full max-w-[480px] flex-1 px-4 pt-3">
           <View className="h-12 flex-row items-center justify-end">
             <IconButton name="close" label="닫기" onPress={onClose} />
@@ -155,7 +158,7 @@ function InviteQr({
             </View>
           </View>
         </View>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 }
