@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { KeyboardSafe } from '@/components/keyboard-safe';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 
@@ -9,9 +10,12 @@ import { TextField } from '@/components/text-field';
 export function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View className="flex-1 items-center justify-center bg-black/40 px-4">
-        <View className="w-full max-w-[440px] gap-6 rounded-3xl bg-background p-6">{children}</View>
-      </View>
+      {/* 아이폰에서 키보드가 올라오면 창이 같이 올라가 아래 단추가 가려지지 않는다 (2026-11-29, 모임 만들기 창과 같은 방식) */}
+      <KeyboardSafe>
+        <View className="flex-1 items-center justify-center bg-black/40 px-4">
+          <View className="w-full max-w-[440px] gap-6 rounded-3xl bg-background p-6">{children}</View>
+        </View>
+      </KeyboardSafe>
     </Modal>
   );
 }

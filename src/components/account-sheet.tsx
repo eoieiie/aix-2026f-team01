@@ -4,6 +4,7 @@ import { Modal, Pressable, View } from 'react-native';
 import { Text } from '@/components/text';
 
 import { Button } from '@/components/button';
+import { KeyboardSafe } from '@/components/keyboard-safe';
 import { TextField } from '@/components/text-field';
 import { HANDLE_MAX } from '@/constants';
 import { accountErrorMessage, useAccount } from '@/hooks/use-account';
@@ -60,6 +61,8 @@ export function AccountSheet({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
+      {/* 아이디와 비밀번호를 칠 때 키보드가 "들어가기" 단추를 가리지 않게 (2026-11-29) */}
+      <KeyboardSafe>
       <View className="flex-1 items-center justify-center bg-black/40 px-4">
         <View className="w-full max-w-[440px] gap-6 rounded-3xl bg-background p-6">
           {loginId && !signInOnly ? (
@@ -168,6 +171,7 @@ export function AccountSheet({
           )}
         </View>
       </View>
+      </KeyboardSafe>
     </Modal>
   );
 }
