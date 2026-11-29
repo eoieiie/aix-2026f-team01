@@ -1,4 +1,5 @@
 import { getSupabase } from './supabase';
+import { openChannel, type RealtimeClientLike } from './realtime';
 import type { Client } from './groups';
 
 // 한 판(세션) 화면이 쓰는 서버 호출. 규칙은 서버 함수가 정하고 여기서는 부르고 읽기만 한다 (spec.md 3절 1번, 5절)
@@ -581,37 +582,33 @@ export function rouletteSlices(counts: VoteCount[]): { foodId: number; weight: n
 export function subscribeSession(
   sessionId: string,
   onChange: () => void,
-  client = getSupabase()
+  client: RealtimeClientLike = getSupabase()
 ): () => void {
-  const channel = client
-    .channel(`session:${sessionId}`)
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'sessions', filter: `id=eq.${sessionId}` },
-      onChange
-    )
-    .on(
-      'postgres_changes',
-      {
-        event: '*',
-        schema: 'public',
-        table: 'session_participants',
-        filter: `session_id=eq.${sessionId}`,
-      },
-      onChange
-    )
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'candidates', filter: `session_id=eq.${sessionId}` },
-      onChange
-    )
-    // 후보 빼기(DELETE)는 Realtime이 filter를 적용하지 못해서 따로 받고 판 id로 거른다
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'candidates' }, (payload) => {
-      if ((payload.old as { session_id?: string })?.session_id === sessionId) onChange();
-    })
-    .subscribe();
-
-  return () => {
-    client.removeChannel(channel);
-  };
+  return openChannel(client, `session:${sessionId}`, (channel) =>
+    channel
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'sessions', filter: `id=eq.${sessionId}` },
+        onChange
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'session_participants',
+          filter: `session_id=eq.${sessionId}`,
+        },
+        onChange
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'candidates', filter: `session_id=eq.${sessionId}` },
+        onChange
+      )
+      // 후보 빼기(DELETE)는 Realtime이 filter를 적용하지 못해서 따로 받고 판 id로 거른다
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'candidates' }, (payload) => {
+        if ((payload.old as { session_id?: string })?.session_id === sessionId) onChange();
+      })
+  );
 }

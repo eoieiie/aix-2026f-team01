@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { HOME_PLATE_FOODS, HOME_RECENT_FOODS, RECENT_MEALS_LIMIT } from '@/constants';
 
 import { foodImagePublicUrl } from './food-images';
+import { openChannel, type RealtimeClientLike } from './realtime';
 import { getSupabase } from './supabase';
 
 export type Client = Pick<SupabaseClient, 'auth' | 'from' | 'rpc'>;
@@ -385,34 +386,31 @@ export async function getGroupProfileCard(
 export function subscribeGroupMembers(
   groupId: string,
   onChange: () => void,
-  client = getSupabase()
+  client: RealtimeClientLike = getSupabase()
 ): () => void {
-  const channel = client
-    .channel(`group:${groupId}`)
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'memberships', filter: `group_id=eq.${groupId}` },
-      onChange
-    )
-    // 누가 판을 열거나 끝내면 아래 버튼("오늘 뭐 먹지" / "진행 중인 판으로")도 바로 바뀐다 (0004의 sessions 구독)
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'sessions', filter: `group_id=eq.${groupId}` },
-      onChange
-    )
-    .subscribe();
-  return () => {
-    client.removeChannel(channel);
-  };
+  return openChannel(client, `group:${groupId}`, (channel) =>
+    channel
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'memberships', filter: `group_id=eq.${groupId}` },
+        onChange
+      )
+      // 누가 판을 열거나 끝내면 아래 버튼("오늘 뭐 먹지" / "진행 중인 판으로")도 바로 바뀐다 (0004의 sessions 구독)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'sessions', filter: `group_id=eq.${groupId}` },
+        onChange
+      )
+  );
 }
 
 // 홈 모임 카드의 "판 진행 중"을 실시간으로. 구독도 RLS를 따라 내 모임의 판만 온다 (0002, 0004)
-export function subscribeMySessions(onChange: () => void, client = getSupabase()): () => void {
-  const channel = client
-    .channel('my-sessions')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'sessions' }, onChange)
-    .subscribe();
-  return () => {
-    client.removeChannel(channel);
-  };
+// 이름은 구독마다 달라진다(my-sessions:번호). 홈이 둘 생겨도 서로 부딪치지 않는다 (src/api/realtime.ts)
+export function subscribeMySessions(
+  onChange: () => void,
+  client: RealtimeClientLike = getSupabase()
+): () => void {
+  return openChannel(client, 'my-sessions', (channel) =>
+    channel.on('postgres_changes', { event: '*', schema: 'public', table: 'sessions' }, onChange)
+  );
 }
