@@ -16,45 +16,45 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = ["01_preprocess_shops.py", "02_ai_ingredients_eval.py", "03_human_answer_key.py", "04_eval_80.py",
            "05_survey.py", "06_partner_shops.py", "07_load_test.py", "08_usage.py", "09_unit_economics.py"]
 
-# 숫자 키 -> (발표 장, 보고서 장). 발표는 밥BTI_발표자료 v13, 보고서는 결과보고서 v7 기준
+# 숫자 키 -> (발표 장, 보고서 절). 2026-12-01에 제출한 발표자료(최종, 본문 34장과 부록 9장)와 최종보고서 기준
 WHERE = [
-    ("shops.funnel", "12장", "5.3 전처리"),
-    ("shops.total", "12장", "5.2 데이터셋"),
-    ("ai.kappa_ai", "10장", "6.2 완료 조건 달성 여부"),
-    ("ai.kappa_human", "10장", "6.2 완료 조건 달성 여부"),
-    ("ai.missed", "10장", "6.2, 8장"),
-    ("ai.oversure", "10장", "6.2, 8장"),
-    ("ai.new_missed", "10장", "6.2"),
+    ("shops.funnel", "20장", "5.3 전처리"),
+    ("shops.total", "20장", "5.2 데이터셋"),
+    ("ai.kappa_ai", "16장", "6.2 완료 조건 달성 여부"),
+    ("ai.kappa_human", "16장", "6.2 완료 조건 달성 여부"),
+    ("ai.missed", "16장", "6.2, 8장"),
+    ("ai.oversure", "16장, 17장, 30장", "6.2, 8장"),
+    ("ai.new_missed", "16장", "6.2"),
     ("survey.ambiguous_4plus", "3장", "1장"),
-    ("survey.time_5min", "3장, 19장", "1장"),
-    ("survey.restrict_any", "3장, 8장, 19장", "1장"),
-    ("survey.restrict_allergy", "8장", "-"),
-    ("survey.nunchi_ate_4plus", "3장", "-"),
-    ("survey.tool_unhappy", "4장", "1장"),
-    ("survey.pain_wait", "4장", "1장"),
-    ("survey.pain_food", "4장", "-"),
-    ("survey.pain_random", "4장", "-"),
-    ("survey.pain_open", "4장", "-"),
-    ("partner.shops", "21장(부록 A1)", "2.3 가정과 사실"),
-    ("partner.people", "21장(부록 A1)", "2.3 가정과 사실"),
-    ("partner.dist", "1장, 21장, 26장", "-"),
+    ("survey.time_5min", "3장, 18장, 33장", "1장"),
+    ("survey.restrict_any", "3장, 13장, 33장", "1장"),
+    ("survey.restrict_allergy", "13장", "-"),
+    ("survey.nunchi_ate_4plus", "3장", "1장"),
+    ("survey.tool_unhappy", "5장", "1장"),
+    ("survey.pain_wait", "5장", "1장"),
+    ("survey.pain_food", "5장", "-"),
+    ("survey.pain_random", "5장", "-"),
+    ("survey.pain_open", "5장", "-"),
+    ("partner.shops", "36장(부록 A1)", "2.3 가정과 사실"),
+    ("partner.people", "36장(부록 A1)", "2.3 가정과 사실"),
+    ("partner.dist", "1장, 36장(부록 A1)", "1장"),
     ("partner.kinds", "-", "-"),
-    ("partner.app", "17장", "-"),
-    ("load.fail", "14장", "5.5 가장 어려웠던 문제"),
+    ("partner.app", "30장", "10.2"),
+    ("load.fail", "23장", "5.5 가장 어려웠던 문제"),
     ("load.n20", "-", "5.5"),
     ("load.n40", "-", "5.5"),
-    ("load.n80", "14장", "5.5"),
+    ("load.n80", "23장", "5.5"),
     ("load.rt80", "-", "-"),
     ("usage.sessions", "아직 안 씀", "아직 안 씀"),
     ("usage.people", "아직 안 씀", "아직 안 씀"),
     ("usage.custom", "아직 안 씀", "아직 안 씀"),
-    ("money.team_sales", "17장, 27장 계산 바탕", "-"),
-    ("money.margin", "27장(부록 A7)", "-"),
-    ("money.new_net", "17장", "-"),
-    ("money.breakeven", "17장, 27장", "-"),
-    ("money.contrib", "17장", "-"),
-    ("money.month", "17장", "-"),
-    ("money.year", "17장, 30장", "-"),
+    ("money.team_sales", "30장, 40장(부록 A5) 계산 바탕", "10.2"),
+    ("money.margin", "40장(부록 A5)", "10.2"),
+    ("money.new_net", "30장", "-"),
+    ("money.breakeven", "30장, 40장(부록 A5)", "10.2"),
+    ("money.contrib", "30장", "10.2"),
+    ("money.month", "30장", "10.2"),
+    ("money.year", "30장, 43장(부록 A8)", "10.2"),
 ]
 
 
@@ -123,7 +123,7 @@ def main():
         if name not in failed:
             nums.update(from_module(name))
     print("=" * 72)
-    print("발표(v13)와 보고서(v7)에 쓴 숫자, 이 폴더에서 다시 낸 값")
+    print("제출한 발표자료와 최종보고서(2026-12-01)에 쓴 숫자, 이 폴더에서 다시 낸 값")
     print("=" * 72)
     print("숫자 | 다시 낸 값 | 낸 스크립트 | 발표 | 보고서")
     src = {"shops": "01", "ai": "03, 04", "survey": "05", "partner": "06", "load": "07", "usage": "08", "money": "09"}
