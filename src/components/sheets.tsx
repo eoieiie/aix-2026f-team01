@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { KeyboardSafe } from '@/components/keyboard-safe';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 
@@ -9,9 +10,12 @@ import { TextField } from '@/components/text-field';
 export function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View className="flex-1 items-center justify-center bg-black/40 px-5">
-        <View className="w-full max-w-sm gap-6 rounded-3xl bg-background p-6">{children}</View>
-      </View>
+      {/* 아이폰에서 키보드가 올라오면 창이 같이 올라가 아래 단추가 가려지지 않는다 (2026-11-29, 모임 만들기 창과 같은 방식) */}
+      <KeyboardSafe>
+        <View className="flex-1 items-center justify-center bg-black/40 px-4">
+          <View className="w-full max-w-[440px] gap-6 rounded-3xl bg-background p-6">{children}</View>
+        </View>
+      </KeyboardSafe>
     </Modal>
   );
 }
@@ -23,8 +27,8 @@ export function ChoiceRow({ label, onPress, danger = false }: { label: string; o
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className="h-14 justify-center rounded-2xl bg-surface px-5 active:opacity-70">
-      <Text className={`text-base font-bold ${danger ? 'text-danger' : 'text-text'}`}>{label}</Text>
+      className="h-14 justify-center rounded-2xl bg-surface px-4 active:opacity-70">
+      <Text className={`text-base font-semibold ${danger ? 'text-danger' : 'text-text'}`}>{label}</Text>
     </Pressable>
   );
 }
@@ -53,10 +57,10 @@ export function ConfirmSheet({
   return (
     <Sheet visible={visible} onClose={onClose}>
       <View className="gap-2">
-        <Text className="text-2xl font-bold tracking-tight text-text">{title}</Text>
+        <Text className="text-xl font-bold tracking-tight text-text">{title}</Text>
         {body ? <Text className="text-base text-muted">{body}</Text> : null}
       </View>
-      {error ? <Text className="text-sm font-semibold text-danger">{error}</Text> : null}
+      {error ? <Text className="text-sm text-danger">{error}</Text> : null}
       <View className="flex-row gap-2">
         <View className="flex-1">
           <Button label="취소" variant="secondary" onPress={onClose} />
@@ -69,7 +73,7 @@ export function ConfirmSheet({
               disabled={busy}
               onPress={onConfirm}
               className="h-14 items-center justify-center rounded-2xl bg-surface-strong active:opacity-70 disabled:opacity-50">
-              <Text className="text-lg font-bold text-danger">{busy ? '처리하는 중' : confirmLabel}</Text>
+              <Text className="text-xl font-semibold text-danger">{busy ? '처리하는 중' : confirmLabel}</Text>
             </Pressable>
           ) : (
             <Button label={confirmLabel} variant="primary" onPress={onConfirm} loading={busy} />
@@ -105,7 +109,7 @@ function NameSheetBody({ title, initial, maxLength, busy = false, error, onSave,
   const ok = name.trim().length > 0 && name.trim() !== initial;
   return (
     <>
-      <Text className="text-2xl font-bold tracking-tight text-text">{title}</Text>
+      <Text className="text-xl font-bold tracking-tight text-text">{title}</Text>
       <TextField
         value={name}
         onChangeText={setName}

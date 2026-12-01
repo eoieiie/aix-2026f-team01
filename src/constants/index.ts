@@ -28,9 +28,31 @@ export const RECENT_EATEN_DAYS = 14;
 export const GROUP_FAVORITES_MAX = 3;
 export const QUICK_FILL_COUNT = 3;
 
-// 4-15 하단 탭(#41). 떠 있는 알약 높이와 아래 여백. 탭 화면은 목록 아래를 이만큼 비운다
+// 4-15 하단 탭(#41, 4-26, 4-31). 화면 아래에 떠 있는 흰 알약(2026-11-26). 양옆은 화면 여백 16만큼 띄운다.
+// 알약 높이, 지금 화면 칸의 옅은 주황 원 지름, 안전 영역 위로 띄우는 거리
 export const TAB_BAR_HEIGHT = 64;
-export const TAB_BAR_SPACE = 112;
+export const TAB_DOT_SIZE = 44;
+export const TAB_BAR_GAP = 8;
+// 탭 화면이 목록 아래를 비우는 높이. 알약(64) + 띄움(8) + 홈 표시줄(34) + 마지막 카드가 알약 위로 다 올라올 여유(24) = 130.
+// 목록은 알약 뒤로 지나가고, 끝까지 내리면 마지막 줄이 알약 위로 올라온다. 프로필은 여기에 안전 영역을 더 비운다
+export const TAB_BAR_SPACE = 130;
+
+// 4-21 투표 화면 추천 칸. 서버가 주는 최대 6곳 중 내 취향으로 고르는 수
+export const VOTE_RESTAURANTS_SHOWN = 3;
+// 후보 고르기 내 추천을 받아 오는 수. "오늘은 이거" 카드 하나와 작은 칸 둘을 여기서 고른다 (2026-11-29)
+export const MY_PICKS_FETCH = 6;
+
+// 4-26 가게 탭. 목록 칸 왼쪽 그림 크기, 판 결과의 식당 줄 그림 크기
+export const SHOP_THUMB_SIZE = 72;
+export const SHOP_ROW_THUMB_SIZE = 56;
+
+// 4-27 쿠폰. 받은 뒤 쓸 수 있는 시간, 가게 비밀번호 자릿수와 틀릴 수 있는 횟수. 서버 0033 coupon_rule과 같은 값
+export const COUPON_VALID_HOURS = 24;
+export const STAFF_PIN_LENGTH = 4;
+export const PIN_MAX_TRIES = 5;
+
+// 4-28 가게 통계에서 시간대와 메뉴 분포, "다녀간 팀"을 보이는 최소 팀 수. 서버 0033 coupon_rule과 같은 값
+export const SHOP_STATS_MIN = 5;
 
 // 4-6, 4-12 먹을 인원수. 이 수만큼 골라야 방장이 돌릴 수 있다. 서버 0009와 같은 범위
 export const HEADCOUNT_MIN = 1;
@@ -54,6 +76,8 @@ export const ROULETTE_LABEL_MAX = 7;
 
 // 홈 모임 카드 (docs/design.md 1절)
 export const HOME_RECENT_FOODS = 3;
+// 홈 모임 카드 오른쪽 아래의 먹은 음식 줄. 서버 home_group_foods(0053)의 v_max와 같은 값
+export const HOME_PLATE_FOODS = 4;
 export const PERSON_DOTS_MAX = 3;
 
 // 룰렛 결과 순간 (docs/design.md 순간 1). 원판이 멈추고 쉬는 시간, 주황이 번지는 시간, 글자가 나타나는 시간

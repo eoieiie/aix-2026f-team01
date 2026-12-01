@@ -1,7 +1,10 @@
+import { EmptyScreen } from '@/components/empty-state';
+import { choiceSurface } from '@/components/choice-colors';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/text';
+import { TintMark } from '@/components/tint-mark';
 import type { LayoutChangeEvent } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,6 +12,7 @@ import { Button } from '@/components/button';
 import { CandidateCard } from '@/components/candidate-card';
 import { FoodSearch } from '@/components/food-search';
 import { HeadcountStepper } from '@/components/headcount-stepper';
+import { VoteRestaurants } from '@/components/nearby-restaurants';
 import { Icon, IconButton } from '@/components/icon';
 import { type Point, ResultMoment } from '@/components/result-moment';
 import { ReportSheet, type ReportTarget } from '@/components/report-sheet';
@@ -16,7 +20,7 @@ import { Roulette } from '@/components/roulette';
 import { ConfirmSheet } from '@/components/sheets';
 import colors from '@/constants/colors.json';
 import { safetyErrorMessage, useSafety } from '@/hooks/use-safety';
-import { cantEatNotice } from '@/constants/restrictions';
+import { cantEatNotice, maybeNotice } from '@/constants/restrictions';
 import {
   GROUP_FAVORITES_MAX,
   QUICK_FILL_COUNT,
@@ -33,18 +37,20 @@ import {
   quickFillPicks,
   useFoodHints,
   useFoods,
+  useMyFoodPicks,
   useSession,
   useSessionActions,
   useVoteCounts,
   votingReady,
 } from '@/hooks/use-session';
+import { FadeEdge } from '@/components/fade-edge';
 
 // 판 화면 (spec.md 4-8 ~ 4-13, 7절 /sessions/{판 id}). 판 상태에 따라 후보 → 투표 → 룰렛 결과로 바뀐다
 export default function SessionScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = id ?? '';
-  const { session, isLoading, error, retry } = useSession(sessionId);
+  const { session, isLoading, error, retry, lastGroupId } = useSession(sessionId);
 
   // 이 화면에서 투표 단계를 본 적이 있으면, 결과가 오는 순간 원판을 돌린다
   const [sawVoting, setSawVoting] = useState(false);
@@ -69,19 +75,20 @@ export default function SessionScreen() {
 
   if (error || !session) {
     const notMember = error instanceof SessionError && error.code === 'not_member';
+    // 판을 연 사람이 판을 접었다(4-24). 실시간이나 4초 다시 읽기에서 판이 사라지면 바로 이 화면이 된다
+    const gone = error instanceof SessionError && error.code === 'session_not_found';
     return (
-      <SafeAreaView className="flex-1 items-center justify-center gap-4 bg-background px-6">
-        <Text className="text-lg font-bold text-text">
-          {notMember ? '이 모임 멤버가 아니에요' : sessionErrorMessage(error)}
-        </Text>
-        <View className="w-full max-w-xs">
-          {notMember ? (
-            <Button label="홈으로" onPress={() => router.replace('/')} />
-          ) : (
-            <Button label="다시 시도" variant="secondary" onPress={() => retry()} />
-          )}
-        </View>
-      </SafeAreaView>
+      <EmptyScreen
+        title={gone ? '판이 닫혔어요' : notMember ? '이 모임 멤버가 아니에요' : sessionErrorMessage(error)}
+        icon={gone || notMember ? undefined : 'refresh'}
+        action={
+          gone
+            ? { label: lastGroupId ? '모임으로' : '홈으로', onPress: () => router.replace((lastGroupId ? `/groups/${lastGroupId}` : '/') as any) }
+            : notMember
+              ? { label: '홈으로', onPress: () => router.replace('/') }
+              : { label: '다시 시도', variant: 'inverse', onPress: () => retry() }
+        }
+      />
     );
   }
 
@@ -127,10 +134,10 @@ function Header({ session, onBack }: { session: SessionView; onBack: () => void 
   const { cancel } = useSafety();
   const current = STEPS.findIndex((step) => step.status === session.status);
   return (
-    <View className="gap-4 px-5 pb-2 pt-3">
+    <View className="gap-4 px-4 pb-2 pt-3">
       <View className="flex-row items-center gap-3">
         <IconButton name="back" label="모임으로" onPress={onBack} />
-        <Text className="flex-1 text-lg font-bold text-text" numberOfLines={2}>
+        <Text className="flex-1 text-lg font-bold text-text">
           {session.groupName}
         </Text>
         {/* 판을 연 사람은 끝나기 전 판을 접을 수 있다. 접은 판은 기록이 남지 않는다 (4-24) */}
@@ -155,7 +162,7 @@ function Header({ session, onBack }: { session: SessionView; onBack: () => void 
         className="gap-2"
         accessible
         accessibilityLabel={`${STEPS.length}단계 중 ${current + 1}단계, ${STEPS[current]?.label ?? ''}`}>
-        <Text className="text-base font-bold text-text">
+        <Text className="text-base font-semibold text-text">
           {current + 1} / {STEPS.length}  {STEPS[current]?.label}
         </Text>
         <View className="flex-row gap-2">
@@ -191,10 +198,9 @@ function Participants({ session }: { session: SessionView }) {
             <View
               key={p.userId}
               accessibilityLabel={`${p.displayName}${on ? ' 투표함' : ''}`}
-              className={`h-9 max-w-36 flex-row items-center rounded-full px-3 ${on ? 'bg-text' : 'bg-surface-strong'}`}>
+              className={`min-h-9 max-w-36 flex-row items-center rounded-full px-3 py-1 ${on ? 'bg-text' : 'bg-surface-strong'}`}>
               <Text
-                numberOfLines={1}
-                className={`text-sm font-bold ${on ? 'text-on-primary' : 'text-text'}`}>
+                className={`text-sm font-semibold ${on ? 'text-on-primary' : 'text-text'}`}>
                 {p.displayName}
               </Text>
             </View>
@@ -230,7 +236,7 @@ function CandidateStage({
   onRestrictions: () => void;
 }) {
   const { foods } = useFoods();
-  const { add, addCustom, pitch, remove, open } = useSessionActions(session.id);
+  const { add, addCustom, pitch, remove, open, confirmAi, addTag } = useSessionActions(session.id);
   const [report, setReport] = useState<ReportTarget | null>(null);
   // 4-20 식사 기록과 못 먹는 것. 참여자 수가 바뀌면 다시 읽는다
   const hints = useFoodHints(session.id, `${session.participants.length}`);
@@ -256,8 +262,9 @@ function CandidateStage({
   };
   // 0010부터 못 먹는 사람이 있는 후보도 남는다. 후보가 하나라도 있으면 투표를 연다
   const alive = session.candidates.length;
-  const busy = filling || add.isPending || addCustom.isPending || pitch.isPending || remove.isPending;
-  const actionError = add.error ?? addCustom.error ?? pitch.error ?? remove.error;
+  const busy =
+    filling || add.isPending || addCustom.isPending || pitch.isPending || remove.isPending || confirmAi.isPending || addTag.isPending;
+  const actionError = add.error ?? addCustom.error ?? pitch.error ?? remove.error ?? confirmAi.error ?? addTag.error;
 
   // 후보를 올리면 어디로 갔는지 몰랐다는 말이 있었다 (#44 인터뷰 3 다시, #67, 11/17).
   // 그래서 후보는 새것부터 보이고, 내가 방금 올린 후보는 잠깐 주황 테두리가 생긴다. 후보 칸이 화면 아래에 있으면 그 자리로 내린다
@@ -269,6 +276,7 @@ function CandidateStage({
   const freshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [fresh, setFresh] = useState<number | null>(null);
   const idsKey = candidateIds.join(',');
+  const myPicks = useMyFoodPicks(session.id, `${session.participants.length}:${idsKey}`);
   useEffect(() => {
     const prev = seen.current;
     seen.current = new Set(candidateIds);
@@ -297,9 +305,12 @@ function CandidateStage({
         onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
         scrollEventThrottle={64}
         onLayout={(e: LayoutChangeEvent) => (viewH.current = e.nativeEvent.layout.height)}
-        contentContainerClassName="gap-4 px-5 pb-40 pt-2">
-        <View className="flex-row items-end justify-between">
-          <Text className="flex-1 text-2xl font-bold tracking-tight text-text">뭐 먹고 싶어요?</Text>
+        contentContainerClassName="gap-4 px-4 pb-40 pt-2">
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="flex-1 flex-row items-center gap-2">
+            <TintMark tint="chili" />
+            <Text className="flex-1 text-xl font-bold tracking-tight text-text">뭐 먹고 싶어요?</Text>
+          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="못 먹는 것"
@@ -308,6 +319,16 @@ function CandidateStage({
             <Text className="text-sm font-semibold text-text">못 먹는 것</Text>
           </Pressable>
         </View>
+
+        <FoodSearch
+          foods={searchFoods}
+          myPicks={myPicks}
+          excludeIds={candidateIds}
+          onPick={(food) => add.mutate(food.id)}
+          onCustom={(name) => addCustom.mutate(name)}
+          disabled={busy}
+          error={actionError ? sessionErrorMessage(actionError) : null}
+        />
 
         {/* 다 같이 딱히 먹고 싶은 게 없을 때 (#44 인터뷰 세 명, 설문 76.9%). 앱이 정하지 않고 후보만 채운다. 정하는 건 투표와 룰렛 (4-20) */}
         {session.candidates.length === 0 && hints.length > 0 ? (
@@ -322,7 +343,7 @@ function CandidateStage({
 
         {favorites.length > 0 ? (
           <View className="gap-2">
-            <Text className="text-sm font-bold text-text">이 모임 단골</Text>
+            <Text className="text-sm font-semibold text-text">이 모임 단골</Text>
             <View className="flex-row flex-wrap gap-2">
               {favorites.map((h) => (
                 <Pressable
@@ -331,26 +352,20 @@ function CandidateStage({
                   accessibilityLabel={`${foodName.get(h.foodId) ?? ''} 후보로 올리기, ${h.eatenCount}번 먹음`}
                   disabled={busy}
                   onPress={() => add.mutate(h.foodId)}
-                  className="h-11 flex-row items-center gap-2 rounded-xl bg-ink px-4 active:opacity-80 disabled:opacity-50">
-                  <Text className="text-base font-bold text-on-ink">{foodName.get(h.foodId) ?? ''}</Text>
-                  <Text className="text-sm font-semibold text-on-ink opacity-60">{h.eatenCount}번</Text>
+                  className="h-11 flex-row items-center gap-2 rounded-xl bg-surface px-4 active:bg-surface-strong disabled:opacity-50">
+                  <Text className="text-base font-semibold text-text">{foodName.get(h.foodId) ?? ''}</Text>
+                  <Text className="text-sm text-muted">{h.eatenCount}번</Text>
                 </Pressable>
               ))}
             </View>
           </View>
         ) : null}
 
-        <FoodSearch
-          foods={searchFoods}
-          excludeIds={session.candidates.map((c) => c.foodId)}
-          onPick={(food) => add.mutate(food.id)}
-          onCustom={(name) => addCustom.mutate(name)}
-          disabled={busy}
-          error={actionError ? sessionErrorMessage(actionError) : null}
-        />
-
         <View className="gap-2" onLayout={(e: LayoutChangeEvent) => (listY.current = e.nativeEvent.layout.y)}>
-          <Text className="text-lg font-bold text-text">후보 {session.candidates.length}개</Text>
+          <View className="flex-row items-center gap-2">
+            <TintMark tint="gold" />
+            <Text className="text-xl font-bold tracking-tight text-text">후보 {session.candidates.length}개</Text>
+          </View>
           {newestFirst.map((c) => (
               <CandidateCard
                 key={c.foodId}
@@ -360,6 +375,8 @@ function CandidateStage({
                 eatenNote={eatenNote(hintOf.get(c.foodId)?.lastEatenAt ?? null, RECENT_EATEN_DAYS)}
                 onSavePitch={c.isMine ? (text) => pitch.mutate({ foodId: c.foodId, text }) : undefined}
                 onRemove={c.isMine ? () => remove.mutate(c.foodId) : undefined}
+                onConfirmAi={c.isMine && c.custom ? () => confirmAi.mutate(c.foodId) : undefined}
+                onAddTag={c.isMine && c.custom ? (tag) => addTag.mutate({ foodId: c.foodId, tag }) : undefined}
                 onMore={
                   !c.isMine && !c.blocked && (c.pitch || c.custom)
                     ? () =>
@@ -394,7 +411,7 @@ function CandidateStage({
             ) : null}
           </>
         ) : (
-          <Text className="text-center text-base font-semibold text-muted">
+          <Text className="text-center text-base text-muted">
             {session.hostName ? `방장 ${session.hostName} 님이 투표를 열면 시작돼요` : '방장이 투표를 열면 시작돼요'}
           </Text>
         )}
@@ -410,6 +427,8 @@ const FRESH_MS = 1600;
 function VotingStage({ session }: { session: SessionView }) {
   const { vote, spin, anyOk } = useSessionActions(session.id);
   const notice = cantEatNotice(session.cantEat.tags, session.cantEat.foods);
+  // 0044 약한 안내: AI만 추정한 재료. 확실한 안내 상자 밖에 옅은 글로 한 줄
+  const maybe = maybeNotice(session.candidates.flatMap((c) => c.maybeTags ?? []), session.cantEat.tags);
   const votedCount = session.participants.filter((p) => p.voted).length;
   // 몇 명이서 먹는지 정한 판은 그 수가 기준이다. 예전 판은 들어온 사람 수
   const total = session.expectedCount ?? session.participants.length;
@@ -419,14 +438,14 @@ function VotingStage({ session }: { session: SessionView }) {
 
   return (
     <View className="flex-1">
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerClassName="gap-5 px-5 pb-40 pt-2">
+      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerClassName="gap-4 px-4 pb-40 pt-2">
         <View className="gap-1">
           <Text className="text-3xl font-bold tracking-tight text-text">골라 주세요</Text>
           {/* 몇 개까지인지는 아래 "내 표 0/2"가 보인다 */}
           <Text className="text-base text-muted">누가 뭘 골랐는지는 아무도 몰라요</Text>
         </View>
 
-        <View className="gap-2 rounded-2xl bg-surface p-4">
+        <View className="gap-2 rounded-3xl bg-surface p-4">
           <View className="flex-row justify-between">
             <Text className="text-sm font-semibold text-text">
               {votedCount}/{total}명 골랐어요
@@ -442,7 +461,7 @@ function VotingStage({ session }: { session: SessionView }) {
 
         {/* 이 판 후보에 걸리는 못 먹는 것. 빼지 않고 알린다. 누가 적었는지는 없다 (0010) */}
         {notice.length > 0 ? (
-          <View accessibilityRole="alert" className="gap-1 rounded-3xl bg-ink p-5">
+          <View accessibilityRole="alert" className="gap-1 rounded-3xl bg-ink p-4">
             {notice.map((line) => (
               <Text key={line} className="text-lg font-bold text-on-ink">
                 {line}
@@ -450,6 +469,7 @@ function VotingStage({ session }: { session: SessionView }) {
             ))}
           </View>
         ) : null}
+        {maybe ? <Text className="text-sm text-muted">{maybe}</Text> : null}
 
         {vote.error ?? anyOk.error ? (
           <Text className="text-sm font-semibold text-danger">
@@ -466,6 +486,7 @@ function VotingStage({ session }: { session: SessionView }) {
               myVoteCount={session.myVotes.filter((f) => f === c.foodId).length}
               busy={vote.isPending}
               onVote={() => vote.mutate(c.foodId)}
+              showShop
             />
           ))}
           {/* 아무거나 먹어도 되는 사람은 고르지 않고 투표를 마친다 (#44 인터뷰 2) */}
@@ -477,13 +498,19 @@ function VotingStage({ session }: { session: SessionView }) {
             onPress={() => anyOk.mutate()}
             className={`h-14 flex-row items-center justify-center gap-2 rounded-2xl active:opacity-80 ${
               session.myAnyOk ? 'bg-ink' : 'bg-surface'
-            }`}>
+            }`} style={choiceSurface(session.myAnyOk)}>
             {session.myAnyOk ? <Icon name="check" color="on-ink" /> : null}
             <Text className={`text-lg font-bold ${session.myAnyOk ? 'text-on-ink' : 'text-text'}`}>
               아무거나 괜찮아요
             </Text>
           </Pressable>
         </View>
+
+        {/* 후보 음식에 맞는 학교 앞 식당 3곳. 보이기만 하고 투표와 룰렛 확률은 그대로다 (4-21) */}
+        <VoteRestaurants
+          sessionId={session.id}
+          candidateKey={session.candidates.map((c) => c.foodId).join(',')}
+        />
       </ScrollView>
 
       <BottomBar>
@@ -503,7 +530,7 @@ function VotingStage({ session }: { session: SessionView }) {
             ) : null}
           </>
         ) : (
-          <Text className="text-center text-base font-semibold text-muted">
+          <Text className="text-center text-base text-muted">
             {session.hostName ? `방장 ${session.hostName} 님이 돌리면 결과가 나와요` : '방장이 돌리면 결과가 나와요'}
           </Text>
         )}
@@ -554,7 +581,7 @@ function ResultStage({
 
   return (
     <View className="flex-1">
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerClassName="items-center gap-6 px-5 pb-40 pt-4">
+      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerClassName="items-center gap-6 px-4 pb-40 pt-4">
         {error ? (
           <Text className="text-sm text-danger">{sessionErrorMessage(error)}</Text>
         ) : slices.length > 0 && session.decidedFoodId !== null ? (
@@ -584,8 +611,10 @@ function BottomBar({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
     <View
-      className="absolute bottom-0 left-0 right-0 gap-2 bg-background px-5 pt-3"
+      className="absolute bottom-0 left-0 right-0 gap-2 bg-background px-4 pt-3"
       style={{ paddingBottom: insets.bottom + 16 }}>
+      {/* 위로 흰색이 옅어지는 띠: 목록 끝이 버튼 띠에 칼로 자른 듯 걸리지 않게 (2026-11-25) */}
+      <FadeEdge color={colors.background} edge="above" />
       {children}
     </View>
   );

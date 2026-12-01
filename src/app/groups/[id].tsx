@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Pressable, ScrollView, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, ScrollView, View } from 'react-native';
+import { EmptyScreen } from '@/components/empty-state';
 import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -20,11 +21,12 @@ import {
   useStartSession,
 } from '@/hooks/use-groups';
 
-// 멤버 동그라미 색. 홈 모임 카드의 사람 동그라미와 같은 순서
+// 멤버 동그라미 색. 사람 동그라미에는 주황을 쓰지 않는다. 회색 네 단계를 돌려 쓴다 (docs/design.md 1절, "화면 규칙" 색)
 const MEMBER_COLORS = [
-  { bg: 'bg-food-1', text: 'text-on-primary' },
-  { bg: 'bg-food-7', text: 'text-on-primary' },
-  { bg: 'bg-food-3', text: 'text-text' },
+  { bg: 'bg-food-8', text: 'text-on-ink' },
+  { bg: 'bg-food-2', text: 'text-on-ink' },
+  { bg: 'bg-food-4', text: 'text-text' },
+  { bg: 'bg-food-6', text: 'text-text' },
 ] as const;
 
 export default function GroupScreen() {
@@ -79,24 +81,14 @@ export default function GroupScreen() {
   // 오류 상태: 한국어 문구와 다시 시도. 판 화면의 오류 상태와 같은 모양 (spec.md 4절 실패할 때)
   if (isError) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center gap-4 bg-background px-6">
-        <Text className="text-lg font-bold text-text">모임 정보를 불러올 수 없어요</Text>
-        <View className="w-full max-w-xs">
-          <Button label="다시 시도" variant="secondary" onPress={() => refetch()} />
-        </View>
-      </SafeAreaView>
+      <EmptyScreen title="모임 정보를 불러올 수 없어요" icon="refresh" action={{ label: '다시 시도', variant: 'inverse', onPress: () => refetch() }} />
     );
   }
 
   // 소속이 아닌 경우: "이 모임 멤버가 아니에요"와 홈으로 버튼 (spec.md 4-6)
   if (!group || !group.is_member) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center gap-4 bg-background px-6">
-        <Text className="text-lg font-bold text-text">이 모임 멤버가 아니에요</Text>
-        <View className="w-full max-w-xs">
-          <Button label="홈으로" onPress={() => router.replace('/')} />
-        </View>
-      </SafeAreaView>
+      <EmptyScreen title="이 모임 멤버가 아니에요" action={{ label: '홈으로', onPress: () => router.replace('/') }} />
     );
   }
 
@@ -140,7 +132,7 @@ export default function GroupScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-5 py-3">
+      <View className="flex-row items-center justify-between px-4 py-3">
         <IconButton name="back" label="홈으로" onPress={() => router.replace('/')} />
         <GroupMenu groupId={group.id} name={group.name} isOwner={!!group.is_owner} onLeft={() => router.replace('/')} />
       </View>
@@ -148,11 +140,11 @@ export default function GroupScreen() {
       <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
         className="flex-1"
         showsVerticalScrollIndicator={false}
-        contentContainerClassName="gap-8 px-5 pb-36 pt-2"
+        contentContainerClassName="gap-8 px-4 pb-36 pt-2"
       >
         {/* 모임 이름과 멤버 이름 동그라미 (spec.md 4-6) */}
         <View className="gap-4">
-          <Text className="text-4xl font-bold leading-tight tracking-tight text-text">
+          <Text className="text-3xl font-bold leading-tight tracking-tight text-text">
             {group.name}
           </Text>
           <View className="flex-row flex-wrap items-center gap-3">
@@ -162,14 +154,14 @@ export default function GroupScreen() {
                 <View key={member.user_id} className="items-center gap-2">
                   <View>
                     <View
-                      className={`h-14 w-14 items-center justify-center rounded-full ${color.bg}`}>
+                      className={`h-11 w-11 items-center justify-center rounded-full ${color.bg}`}>
                       <Text className={`text-lg font-bold ${color.text}`}>
                         {Array.from(member.display_name)[0] ?? ''}
                       </Text>
                     </View>
                     {fresh.has(member.user_id) ? <NewRing /> : null}
                   </View>
-                  <Text className="max-w-16 text-sm font-semibold text-text" numberOfLines={1}>
+                  <Text className="max-w-14 text-sm text-text">
                     {member.display_name}
                   </Text>
                 </View>
@@ -183,7 +175,7 @@ export default function GroupScreen() {
 
         {/* 최근 식사 5개 (spec.md 4-6) */}
         <View className="gap-3">
-          <Text className="text-2xl font-bold tracking-tight text-text">최근에 먹은 것</Text>
+          <Text className="text-xl font-bold tracking-tight text-text">최근에 먹은 것</Text>
           {/* 4-25 월별 타임라인. 이번 달 한 줄, 더 보기 */}
           <MealTimeline groupId={group.id} />
         </View>
@@ -193,7 +185,7 @@ export default function GroupScreen() {
       </ScrollView>
 
       {/* 하단 고정 버튼. 진행 중인 판이 있으면 "진행 중인 판으로" (spec.md 4-6) */}
-      <View className="absolute bottom-0 left-0 right-0 bg-background px-5 pb-8 pt-3">
+      <View className="absolute bottom-0 left-0 right-0 bg-background px-4 pb-8 pt-3">
         <View>
           <Button
             label={hasOpenSession ? '진행 중인 판으로' : '오늘 뭐 먹지'}

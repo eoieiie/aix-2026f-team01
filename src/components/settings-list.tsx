@@ -1,15 +1,15 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
+import * as Updates from 'expo-updates';
 import { useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
-import { Icon, type IconName } from '@/components/icon';
 import { ConfirmSheet, NameSheet, Sheet } from '@/components/sheets';
 import { Button } from '@/components/button';
 import { Text } from '@/components/text';
 import { useMyBlocks, useSafety, safetyErrorMessage } from '@/hooks/use-safety';
-
-const SUPPORT_MAIL = 'turkiyecivciv31@gmail.com';
+import { useWebInstall } from '@/hooks/use-web-install';
+import { versionLabel } from '@/lib/app-version';
 
 // 내 프로필 아래 설정 (명세 4-24). 같은 역할 같은 크기(높이 56), 주황은 쓰지 않고 삭제만 danger 글자
 export function SettingsList({
@@ -27,6 +27,7 @@ export function SettingsList({
 }) {
   const router = useRouter();
   const safety = useSafety();
+  const install = useWebInstall();
   const [sheet, setSheet] = useState<null | 'name' | 'blocks' | 'delete1' | 'delete2'>(null);
   const blocks = useMyBlocks(sheet === 'blocks');
   const close = () => {
@@ -34,26 +35,36 @@ export function SettingsList({
     safety.deleteAccount.reset();
     setSheet(null);
   };
-  const version = Constants.expoConfig?.version ?? '';
+  // 버전 뒤에 지금 받은 판의 날짜와 시각을 붙인다. 팀 폰이 최신인지 이 줄로 확인한다 (2026-11-26).
+  // 앱은 지금 열린 업데이트가 만들어진 시각, 웹은 배포 때 EXPO_PUBLIC_BUILD_TIME을 넣었으면 그 시각, 없으면 버전만
+  const builtAt =
+    Platform.OS === 'web'
+      ? process.env.EXPO_PUBLIC_BUILD_TIME
+        ? new Date(process.env.EXPO_PUBLIC_BUILD_TIME)
+        : null
+      : (Updates.createdAt ?? null);
+  const version = versionLabel(Constants.expoConfig?.version ?? '', builtAt);
 
   return (
     <View className="gap-3">
       <Group>
-        <Row icon="pencil" label="내 이름 바꾸기" onPress={() => setSheet('name')} />
-        <Row icon="close" label="못 먹는 음식" onPress={onRestrictions} />
-        {hasType ? <Row icon="refresh" label="밥BTI 다시 만들기" onPress={onOnboarding} /> : null}
-        <Row icon="person" label="다른 기기에서 이어 쓰기" onPress={onAccount} last />
+        <Row label="내 이름 바꾸기" onPress={() => setSheet('name')} />
+        <Row label="못 먹는 음식" onPress={onRestrictions} />
+        {hasType ? <Row label="밥BTI 다시 만들기" onPress={onOnboarding} /> : null}
+        <Row label="다른 기기에서 이어 쓰기" onPress={onAccount} />
       </Group>
       <Group>
+        <Row label="밥BTI 소개" onPress={() => router.push('/about' as any)} />
         <Row label="차단한 사람" onPress={() => setSheet('blocks')} />
         <Row label="개인정보 처리방침" onPress={() => router.push('/privacy' as any)} />
         <Row label="이용약관" onPress={() => router.push('/terms' as any)} />
-        <Row label="문의하기" onPress={() => Linking.openURL(`mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent('밥비티아이 문의')}`)} last />
+        <Row label="문의하기" onPress={() => router.push('/support' as any)} />
+        {install ? <Row label="앱으로 설치" onPress={install} /> : null}
       </Group>
       <Group>
-        <Row label="계정 삭제" danger onPress={() => setSheet('delete1')} last />
+        <Row label="계정 삭제" danger onPress={() => setSheet('delete1')} />
       </Group>
-      {version ? <Text className="px-1 text-sm text-muted">버전 {version}</Text> : null}
+      {version ? <Text className="px-1 text-sm text-muted">{version}</Text> : null}
 
       <NameSheet
         visible={sheet === 'name'}
@@ -67,14 +78,14 @@ export function SettingsList({
       />
 
       <Sheet visible={sheet === 'blocks'} onClose={close}>
-        <Text className="text-2xl font-bold tracking-tight text-text">차단한 사람</Text>
+        <Text className="text-xl font-bold tracking-tight text-text">차단한 사람</Text>
         <View className="gap-2">
           {(blocks.data ?? []).length === 0 ? (
             <Text className="text-base text-muted">{blocks.isLoading ? '불러오는 중' : '차단한 사람이 없어요'}</Text>
           ) : (
             (blocks.data ?? []).map((b) => (
-              <View key={b.userId} className="h-14 flex-row items-center gap-3 rounded-2xl bg-surface pl-5 pr-2">
-                <Text className="flex-1 text-base font-bold text-text" numberOfLines={1}>
+              <View key={b.userId} className="min-h-14 flex-row items-center gap-3 rounded-2xl bg-surface py-2 pl-4 pr-2">
+                <Text className="flex-1 text-base font-bold text-text">
                   {b.displayName ?? '알 수 없는 사람'}
                 </Text>
                 <Pressable
@@ -82,7 +93,7 @@ export function SettingsList({
                   accessibilityLabel={`${b.displayName ?? ''} 차단 풀기`}
                   onPress={() => safety.unblock.mutate(b.userId, { onSuccess: () => blocks.refetch() })}
                   className="h-11 justify-center rounded-xl bg-background px-4 active:opacity-70">
-                  <Text className="text-sm font-bold text-text">풀기</Text>
+                  <Text className="text-sm font-semibold text-text">풀기</Text>
                 </Pressable>
               </View>
             ))
@@ -126,26 +137,21 @@ function Group({ children }: { children: React.ReactNode }) {
 }
 
 function Row({
-  icon,
   label,
   onPress,
   danger = false,
-  last = false,
 }: {
-  icon?: IconName;
   label: string;
   onPress: () => void;
   danger?: boolean;
-  last?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className={`h-14 flex-row items-center gap-3 px-5 active:bg-surface-strong ${last ? '' : 'border-b border-surface-strong'}`}>
-      {icon ? <Icon name={icon} size={20} /> : null}
-      <Text className={`text-base font-bold ${danger ? 'text-danger' : 'text-text'}`}>{label}</Text>
+      className="h-14 flex-row items-center px-4 active:bg-surface-strong">
+      <Text className={`text-base font-semibold ${danger ? 'text-danger' : 'text-text'}`}>{label}</Text>
     </Pressable>
   );
 }

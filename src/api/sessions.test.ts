@@ -9,6 +9,7 @@ import {
   SessionError,
   sessionErrorMessage,
   spinRoulette,
+  stickyPicks,
 } from './sessions';
 
 // 표마다 돌려줄 행을 정해 두는 가짜 클라이언트. select(...).eq(...)까지만 쓰므로 그만큼만 흉내 낸다
@@ -198,5 +199,16 @@ describe('직접 적은 메뉴 올리기 (spec.md 4-9)', () => {
     await expect(addCustomCandidate('s1', ' ', empty.client)).rejects.toThrow('메뉴 이름을 적어 주세요');
     const long = fakeClient({ rpc: { add_custom_candidate: { error: { message: 'name_too_long' } } } });
     await expect(addCustomCandidate('s1', '가'.repeat(21), long.client)).rejects.toThrow('메뉴 이름은 20자까지예요');
+  });
+});
+
+describe('stickyPicks (후보 고르기 작은 추천 칸 고정, 2026-11-29)', () => {
+  const f = (id: number) => ({ id, name: `메뉴${id}` });
+  it('이미 보인 칸은 새 추천이 섞여 와도 그대로 둔다', () => {
+    expect(stickyPicks([f(1), f(2)], [f(5), f(6), f(1)], [], 2).map((x) => x.id)).toEqual([1, 2]);
+  });
+  it('후보에 오르거나 카드로 간 메뉴만 빼고 빈자리를 새 추천 순서로 채운다', () => {
+    expect(stickyPicks([f(1), f(2)], [f(5), f(6)], [2], 2).map((x) => x.id)).toEqual([1, 5]);
+    expect(stickyPicks([], [f(5), f(6), f(7)], [5], 2).map((x) => x.id)).toEqual([6, 7]);
   });
 });
